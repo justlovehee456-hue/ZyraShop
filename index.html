@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ระบบจัดการร้านอาหาร v0.11.2 · LabShop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1f5f9;
+  --panel:#ffffff;
+  --ink:#0f172a;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --primary:#ea580c;
+  --primary-hover:#c2410c;
+  --primary-soft:#ffedd5;
+  --blue:#2563eb;
+  --blue-soft:#eff6ff;
+  --red:#dc2626;
+  --red-soft:#fef2f2;
+  --green:#16a34a;
+  --green-soft:#f0fdf4;
+  --amber:#d97706;
+  --amber-soft:#fffbeb;
+  --radius:16px;
+  --shadow:0 4px 20px -2px rgba(15,23,42,.06), 0 2px 6px -1px rgba(15,23,42,.04);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans Thai",system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 15px;background:var(--primary);color:#fff;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s ease}
+button:hover:not(:disabled){background:var(--primary-hover);transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(0)}
+button.secondary{background:#e2e8f0;color:#1e293b}
+button.secondary:hover:not(:disabled){background:#cbd5e1}
+button.ghost{background:transparent;color:var(--muted);padding:8px 10px}
+button.ghost:hover{background:#f1f5f9;color:var(--ink)}
+button.danger{background:var(--red-soft);color:var(--red)}
+button.danger:hover:not(:disabled){background:#fee2e2}
+button.success{background:var(--green);color:#fff}
+button.success:hover:not(:disabled){background:#15803d}
+button.sm{padding:6px 11px;font-size:13px;border-radius:9px}
+button:disabled{opacity:.45;cursor:not-allowed}
+
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.sidebar{background:#0f172a;color:#f8fafc;padding:20px 14px;display:flex;flex-direction:column;gap:4px;border-right:1px solid #1e293b}
+.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(2px);z-index:20}
+.sidebar-backdrop.show{display:block}
+.brand{padding:6px 12px 18px;border-bottom:1px solid #1e293b;margin-bottom:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.brand-title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:9px;color:#fff}.brand-logo{width:36px;height:36px;flex:0 0 36px;border-radius:10px;object-fit:cover;background:#1e293b;border:1px solid #334155}.brand-logo-fallback{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:#1e293b;font-size:20px}
+.brand small{display:block;font-size:12px;color:#94a3b8;margin-top:2px}
+.close-sidebar-btn{display:none;background:#1e293b;color:#cbd5e1;padding:6px 10px;border-radius:9px;font-size:14px}
+.close-sidebar-btn:hover{background:#334155;color:#fff;transform:none}
+.nav-group{padding:12px 12px 4px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.nav{width:100%;justify-content:flex-start;background:transparent;color:#cbd5e1;padding:11px 14px;border-radius:11px;font-weight:500}
+.nav:hover{background:#1e293b;color:#fff;transform:none}
+.nav.active{background:var(--primary);color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(234,88,12,.35)}
+.nav .badge{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700}
+.nav.active .badge{background:#fff;color:var(--primary)}
+.sidefoot{margin-top:auto;color:#64748b;font-size:12px;padding:12px;border-top:1px solid #1e293b;line-height:1.45}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:64px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
+.topbar strong{font-size:17px;font-weight:700}
+.role-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;background:#f1f5f9;color:#334155;border:1px solid var(--line)}
+.role-chip.staff{background:var(--amber-soft);color:#92400e;border-color:#fde68a}
+.role-chip.owner{background:var(--green-soft);color:#166534;border-color:#bbf7d0}
+
+.content{padding:24px;max-width:1440px;width:100%;margin:0 auto;padding-bottom:96px}
+.pagehead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.pagehead h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
+.metric .label{color:var(--muted);font-size:13px;font-weight:500}
+.metric .value{font-size:28px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.metric .hint{font-size:12px;color:var(--muted);margin-top:2px}
+.metric.highlight{border-color:#fed7aa;background:linear-gradient(135deg,#fff 60%,#fff7ed)}
+.metric.highlight .value{color:var(--primary)}
+
+.section{margin-top:22px}
+.section h2{font-size:17px;margin:0 0 12px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack{display:grid;gap:12px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{padding:7px 14px;border-radius:99px;background:#fff;border:1px solid var(--line);color:#334155;font-size:13px;font-weight:600;white-space:nowrap}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.menu-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .15s ease}
+.menu-card:hover{transform:translateY(-2px)}
+.menu-img{height:140px;background:linear-gradient(135deg,#fff7ed,#ffedd5);display:grid;place-items:center;font-size:44px;position:relative}
+.menu-img img{width:100%;height:100%;object-fit:cover}
+.menu-body{padding:14px;display:flex;flex-direction:column;flex:1}
+.menu-tag{font-size:11px;font-weight:600;color:var(--primary);background:var(--primary-soft);padding:2px 8px;border-radius:6px;display:inline-block;width:fit-content}
+.menu-title{font-size:16px;font-weight:700;margin:6px 0 4px}
+.menu-foot{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between}
+
+.tablewrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.table{border-collapse:collapse;width:100%;min-width:680px}
+.table th,.table td{padding:13px 15px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+.table th{font-size:12px;color:var(--muted);background:#f8fafc;font-weight:600;white-space:nowrap}
+.table tr:last-child td{border-bottom:0}
+.table tr:hover td{background:#fafafa}
+
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;background:#f1f5f9;color:#475569}
+.pill.green{background:var(--green-soft);color:var(--green)}
+.pill.amber{background:var(--amber-soft);color:var(--amber)}
+.pill.red{background:var(--red-soft);color:var(--red)}
+.pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.purple{background:#f3e8ff;color:#7e22ce}
+
+.empty{padding:36px 20px;text-align:center;color:var(--muted)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-size:13px;color:#334155;font-weight:600}
+.field input,.field select,.field textarea,input.search,select.filter{width:100%;border:1px solid #cbd5e1;border-radius:11px;padding:10px 12px;background:#fff;color:var(--ink);transition:border-color .15s}
+.field input:focus,.field select:focus,input.search:focus,select.filter:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(234,88,12,.12)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+
+.modalback{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modalback.show{display:flex}
+.modal{background:#fff;border-radius:20px;width:min(560px,100%);max-height:90vh;overflow:auto;padding:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,.25);animation:pop .16s ease}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal h2{margin:0 0 14px;font-size:20px}
+.modalfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+.itemline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.itemline:last-child{border-bottom:0}
+.detail{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.notice{padding:12px 14px;border-radius:12px;background:var(--blue-soft);color:#1e40af;font-size:13px;border:1px solid #dbeafe}
+.toast{position:fixed;bottom:84px;right:20px;background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;box-shadow:var(--shadow);display:none;font-weight:500}
+
+/* Floating Cart Bar for Customer */
+.cart-float{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));background:#0f172a;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:0 14px 30px rgba(15,23,42,.3);display:flex;align-items:center;justify-content:space-between;z-index:20;cursor:pointer}
+.cart-float:hover{background:#1e293b}
+
+/* Kitchen KDS Card */
+.kds-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px}
+.kds-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border-top:4px solid var(--primary)}
+.kds-item{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.kds-item.making{background:#fffbeb;border-color:#fde68a}
+
+/* Pay Box */
+.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.pay-opt{border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer;font-weight:600;font-size:13px;background:#fff;color:var(--ink)}
+.pay-opt.selected{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.qr-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;margin-top:12px}
+
+.mobilemenu{display:none}
+@media(max-width:880px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .sidebar.open{display:flex;position:fixed;inset:0 auto 0 0;width:270px;z-index:25;overflow-y:auto}
+  .close-sidebar-btn{display:inline-flex}
+  .mobilemenu{display:inline-flex}
+  .content{padding:16px;padding-bottom:96px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .topbar{padding:0 16px}
+}
+@media(max-width:480px){
+  .metric .value{font-size:23px}
+  .formgrid{grid-template-columns:1fr}
+  .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .menu-img{height:110px;font-size:34px}
+  .menu-body{padding:10px}
+  .menu-title{font-size:14px}
+}
+@media print{
+  .sidebar,.sidebar-backdrop,.topbar,.modalfoot,.no-print{display:none!important}
+  .modalback{position:static;background:#fff;padding:0}
+  .modal{box-shadow:none;max-height:none;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="if(event.target===this)closeMenu()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div>
+        <div class="brand-title"><span id="brandLogoSlot" class="brand-logo-fallback">🍽️</span><span id="brandName">ร้านของฉัน</span></div>
+        <small>Restaurant POS & Kitchen · v0.11.2</small>
+      </div>
+      <button type="button" class="close-sidebar-btn" onclick="closeMenu()" aria-label="ปิดเมนู">✕</button>
+    </div>
+    <div class="nav-group">ฝั่งลูกค้า (Self-Order)</div>
+    <button class="nav" data-page="menu">🍽️ สั่งอาหาร</button>
+    <button class="nav" data-page="mybill">🧾 บิลของฉัน</button>
+
+    <div class="nav-group">จัดการร้าน & ครัว</div>
+    <button class="nav active" data-page="dashboard">📊 ภาพรวม & ยอดขาย</button>
+    <button class="nav" data-page="orders">📋 ศูนย์กลางบิล</button>
+    <button class="nav" data-page="output">🔥 จอครัว (KDS) <span class="badge" id="kitchenBadge" style="background:#f59e0b">0</span></button>
+    <button class="nav" data-page="departments">♨️ แผนกครัว</button>
+    <button class="nav" data-page="menus">🥗 จัดการเมนู</button>
+    <button class="nav" data-page="history">🕒 ประวัติการทำงาน</button>
+    <button class="nav" data-page="settings">⚙️ ตั้งค่า & สำรองข้อมูล</button>
+    <div class="nav-group">การเข้าใช้งาน</div>
+    <button class="nav" type="button" onclick="openRoleModal()" id="roleMenuBtn">🔐 โหมดเจ้าของร้าน</button>
+
+    <div class="sidefoot">
+      💾 บันทึกในเครื่องอัตโนมัติ<br>
+      รองรับ QR โต๊ะ · คิดเงิน · จอครัว KDS
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="row">
+        <button class="secondary mobilemenu" id="mobileMenuBtn" onclick="toggleMenu(event)">☰</button>
+        <strong id="topTitle">ภาพรวม & ยอดขาย</strong>
+      </div>
+      <div class="row">
+        <span class="sub" id="today" style="display:none"></span>
+        <button class="role-chip" id="notificationBtn" onclick="openNotifications()" aria-label="ศูนย์แจ้งเตือน">🔔 แจ้งเตือน <span class="badge" id="unreadBadgeTop">0</span></button>
+      </div>
+    </header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+
+<div class="modalback" id="modalback" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='labshop_v09_data';
+const LEGACY_KEY='labshop_v08_data';
+const now=()=>new Date().toISOString();
+const id=prefix=>prefix+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,5).toUpperCase();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'฿'+Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
+const fmt=d=>new Date(d).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
+const timeOnly=d=>new Date(d).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+const isToday=d=>new Date(d).toDateString()===new Date().toDateString();
+
+const seed=()=>({
+  menus:[
+    {id:'M001',name:'ลาบหมู',price:70,category:'ลาบ/ก้อย',departmentId:'D001',active:false,image:'',note:'เลือกความเผ็ดได้'},
+    {id:'M002',name:'ต้มแซ่บกระดูกอ่อน',price:80,category:'ต้ม/แกง',departmentId:'D002',active:false,image:'',note:'ซดร้อนๆ คล่องคอ'},
+    {id:'M003',name:'ข้าวเหนียว',price:10,category:'ข้าว/เครื่องดื่ม',departmentId:'D003',active:false,image:'',note:''},
+    {id:'M004',name:'น้ำตกหมู',price:70,category:'ลาบ/ก้อย',departmentId:'D001',active:false,image:'',note:'คอหมูย่างคลุกข้าวคั่ว'},
+    {id:'M005',name:'ส้มตำปลาร้า',price:50,category:'ส้มตำ',departmentId:'D001',active:false,image:'',note:'นัวปลาร้าต้มสุก'}
+  ],
+  departments:[
+    {id:'D001',name:'แผนกลาบ & ส้มตำ',menuIds:['M001','M004','M005'],active:true},
+    {id:'D002',name:'แผนกต้ม & ย่าง',menuIds:['M002'],active:true},
+    {id:'D003',name:'แผนกข้าว & เครื่องดื่ม',menuIds:['M003'],active:true}
+  ],
+  orders:[],
+  outputs:[],
+  history:[],
+  notifications:[],
+  cart:{},
+  activeTable:'',
+  currentOrderId:null,
+  role:'owner',
+  settings:{shopName:'ร้านของฉัน',shopLogoDataUrl:'',ownerPin:'1234',kitchenPin:'',promptpayId:'',tableCount:10,notificationSoundEnabled:true,notificationSoundDataUrl:'',notificationSoundName:''}
+});
+
+let db=load(),page='dashboard',historyFilter='all',orderFilter='active',payMethod='PromptPay';
+let activeMode='locked',activeBillId=null;
+
+function load(){
+  try{
+    let raw=localStorage.getItem(KEY)||localStorage.getItem(LEGACY_KEY);
+    if(raw){
+      const x=JSON.parse(raw);
+      if(x&&x.menus&&x.orders){
+        x.cart=x.cart||{};
+        x.activeTable=x.activeTable||'';
+        x.currentOrderId=x.currentOrderId||null;
+        x.role=x.role||'owner';
+        x.settings=Object.assign({shopName:'ร้านของฉัน',shopLogoDataUrl:'',ownerPin:'1234',kitchenPin:'',promptpayId:'',tableCount:10,notificationSoundEnabled:true,notificationSoundDataUrl:'',notificationSoundName:''},x.settings||{});
+        if(!('ownerPin' in (x.settings||{})))x.settings.ownerPin=x.settings.staffPin||'1234';
+        if(x.settings.kitchenPin===undefined)x.settings.kitchenPin='';
+        delete x.settings.staffPin;
+        x.orders.forEach(o=>{if(!o.receivedAt&&o.startedAt)o.receivedAt=o.startedAt;});
+        x.menus.forEach(m=>{if(m.category===undefined)m.category='ทั่วไป'});
+        return x;
+      }
+    }
+  }catch(e){}
+  return seed();
+}
+
+function save(){
+  try{
+    localStorage.setItem(KEY,JSON.stringify(db));
+  }catch(e){
+    toast('⚠️ พื้นที่จัดเก็บเต็ม กรุณาลดขนาดรูปภาพหรือล้างข้อมูลเก่า');
+  }
+  updateBadges();
+}
+
+function toast(t){
+  const e=document.getElementById('toast');
+  e.textContent=t;
+  e.style.display='block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>e.style.display='none',2600);
+}
+
+function actorName(){return activeMode==='staff'?'พนักงาน':'เจ้าของร้าน'}
+function isOwnerMode(){return activeMode==='owner'}
+function isStaffMode(){return activeMode==='staff'}
+function requireOwnerMode(){if(!isOwnerMode()){toast('🔒 กรุณาปลดล็อกโหมดเจ้าของร้านก่อน');return false}return true}
+function requireStaffMode(){if(!isStaffMode()){toast('🔒 กรุณาปลดล็อกโหมดพนักงานก่อน');return false}return true}
+function log(type,title,detail,refs={}){
+  db.history.unshift({id:id('H'),type,title,detail,refs,time:now(),actor:actorName()});
+  save();
+}
+function notify(title,detail){
+  db.notifications.unshift({id:id('N'),title,detail,time:now(),read:false});
+  save();
+  playNotificationSound();
+}
+
+let notificationAudio=null;
+function playNotificationSound(){
+  if(!db.settings.notificationSoundEnabled||!db.settings.notificationSoundDataUrl)return;
+  try{
+    notificationAudio=new Audio(db.settings.notificationSoundDataUrl);
+    notificationAudio.volume=0.8;
+    notificationAudio.play().catch(()=>{});
+  }catch(e){}
+}
+function chooseNotificationSound(input){
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!file.type.startsWith('audio/')){toast('กรุณาเลือกไฟล์เสียงเท่านั้น');input.value='';return}
+  if(file.size>1024*1024){toast('ไฟล์เสียงใหญ่เกิน 1 MB กรุณาเลือกไฟล์ที่เล็กกว่า');input.value='';return}
+  const reader=new FileReader();
+  reader.onload=()=>{db.settings.notificationSoundDataUrl=reader.result;db.settings.notificationSoundName=file.name;save();toast('เพิ่มไฟล์เสียงแล้ว');render()};
+  reader.onerror=()=>toast('อ่านไฟล์เสียงไม่สำเร็จ');
+  reader.readAsDataURL(file);
+}
+function previewNotificationSound(){
+  if(!db.settings.notificationSoundDataUrl){toast('กรุณาเลือกไฟล์เสียงก่อน');return}
+  const a=new Audio(db.settings.notificationSoundDataUrl);a.volume=0.8;a.play().catch(()=>toast('อุปกรณ์ยังไม่อนุญาตให้เล่นเสียง กรุณากดทดลองอีกครั้ง'));
+}
+function toggleNotificationSound(value){db.settings.notificationSoundEnabled=!!value;save();toast(value?'เปิดเสียงแจ้งเตือนแล้ว':'ปิดเสียงแจ้งเตือนแล้ว')}
+function clearNotificationSound(){db.settings.notificationSoundDataUrl='';db.settings.notificationSoundName='';save();toast('ลบเสียงที่เลือกแล้ว');render()}
+function unread(){return db.notifications.filter(n=>!n.read).length}
+function kitchenPendingCount(){
+  return db.orders.filter(o=>!o.cancelled&&!o.paid).reduce((sum,o)=>sum+o.items.filter(i=>i.status!=='done'&&i.status!=='cancelled').length,0);
+}
+function updateBadges(){
+  const b=document.getElementById('unreadBadge');if(b)b.textContent=unread();
+  const bt=document.getElementById('unreadBadgeTop');if(bt)bt.textContent=unread();
+  const rm=document.getElementById('roleMenuBtn');if(rm)rm.textContent=activeMode==='owner'?'🔓 เจ้าของร้าน (ปลดล็อกแล้ว)':activeMode==='staff'?'👨‍🍳 โหมดพนักงาน':'🔐 โหมดเจ้าของร้าน';
+  const k=document.getElementById('kitchenBadge');if(k)k.textContent=kitchenPendingCount();
+  const bn=document.getElementById('brandName');if(bn)bn.textContent=db.settings.shopName||'ร้านของฉัน';
+  const logo=document.getElementById('brandLogoSlot');if(logo){logo.className=db.settings.shopLogoDataUrl?'brand-logo':'brand-logo-fallback';logo.innerHTML=db.settings.shopLogoDataUrl?`<img class=\"brand-logo\" src=\"${db.settings.shopLogoDataUrl}\" alt=\"โลโก้ร้าน\">`:'🍽️';}
+
+}
+
+// Sidebar open / close / outside-click with event.target check
+function openMenu(){
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarBackdrop').classList.add('show');
+}
+function closeMenu(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarBackdrop').classList.remove('show');
+}
+function toggleMenu(event){
+  if(event)event.stopPropagation();
+  const sb=document.getElementById('sidebar');
+  if(sb.classList.contains('open'))closeMenu();
+  else openMenu();
+}
+document.addEventListener('click',function(event){
+  const sb=document.getElementById('sidebar');
+  const btn=document.getElementById('mobileMenuBtn');
+  if(!sb||!sb.classList.contains('open'))return;
+  if(sb.contains(event.target)||(btn&&btn.contains(event.target)))return;
+  closeMenu();
+});
+window.addEventListener('resize',function(){
+  if(window.innerWidth>880)closeMenu();
+});
+
+function go(p){
+  if(['dashboard','orders','departments','menus','history','settings'].includes(p)&&!isOwnerMode()){openOwnerPinModal(p);return}
+  if(p==='output'&&!isStaffMode()){openStaffPinModal();return}
+  page=p;
+  document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
+  closeMenu();
+  render();
+}
+function titleFor(p){
+  return {
+    menu:'สั่งอาหาร (ฝั่งลูกค้า)',
+    mybill:'บิลของฉัน',
+    dashboard:'ภาพรวม & ยอดขาย',
+    orders:'ศูนย์กลางบิล',
+    output:'จอครัว (KDS)',
+    departments:'แผนกครัว',
+    menus:'จัดการเมนู',
+    history:'ประวัติการทำงาน',
+    settings:'ตั้งค่า & สำรองข้อมูล'
+  }[p];
+}
+document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+
+// Check URL parameter ?table=01 for QR Code scanning
+(function checkUrlParams(){
+  const params=new URLSearchParams(window.location.search);
+  const t=params.get('table');
+  if(t){
+    db.activeTable=t.trim();
+    save();
+    page='menu';
+  }
+})();
+
+function render(){
+  if(['dashboard','orders','departments','menus','history','settings'].includes(page)&&!isOwnerMode()){page='menu';}
+  if(page==='output'&&!isStaffMode())page='menu';
+  document.getElementById('topTitle').textContent=titleFor(page);
+  updateBadges();
+  const routes={
+    menu:customerMenuPage,
+    mybill:customerBillPage,
+    dashboard:dashboardPage,
+    orders:ordersPage,
+    output:outputPage,
+    departments:departmentsPage,
+    menus:menusPage,
+    history:historyPage,
+    settings:settingsPage
+  };
+  (routes[page]||dashboardPage)();
+}
+
+// ==================== CUSTOMER: MENU & CART ====================
+function customerMenuPage(){
+  const q=window.customerMenuQuery||'';
+  const activeCat=window.customerMenuCategory||'';
+  const cats=[...new Set(db.menus.filter(m=>m.active).map(m=>m.category||'ทั่วไป'))];
+  const filtered=db.menus.filter(m=>m.active&&m.name.toLowerCase().includes(q.toLowerCase())&&(!activeCat||(m.category||'ทั่วไป')===activeCat));
+  const cartQty=Object.values(db.cart||{}).reduce((s,x)=>s+x.qty,0);
+
+  document.getElementById('view').innerHTML=`
+    <div class="row" style="gap:12px;margin-bottom:14px">
+      ${db.settings.shopLogoDataUrl?`<img src="${db.settings.shopLogoDataUrl}" alt="โลโก้ร้าน" style="width:52px;height:52px;border-radius:14px;object-fit:cover;border:1px solid var(--line)">`:'<div style="width:52px;height:52px;border-radius:14px;background:var(--primary-soft);display:grid;place-items:center;font-size:26px">🍽️</div>'}
+      <div><strong style="font-size:18px">${esc(db.settings.shopName||'ร้านอาหาร')}</strong><div class="sub">เมนูและบริการของร้าน</div></div>
+    </div>
+    <div class="pagehead">
+      <div>
+        <h1>🍽️ ${activeBillId?'เพิ่มเมนูเข้าบิล '+esc(db.orders.find(o=>o.id===activeBillId)?.code||''):'สั่งอาหาร'} ${db.activeTable?`<span class="pill blue">โต๊ะ ${esc(db.activeTable)}</span>`:''}</h1>
+        <div class="sub">เลือกเมนูที่ต้องการ ปรับความเผ็ด/หมายเหตุได้ในตะกร้า</div>
+      </div>
+      <div class="row">
+        <button class="secondary" onclick="setCustomerTable()">🪑 ${db.activeTable?'เปลี่ยนโต๊ะ ('+esc(db.activeTable)+')':'ระบุโต๊ะ'}</button>
+        <button class="secondary" onclick="go('mybill')">🧾 บิลของฉัน</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" style="max-width:300px" placeholder="🔍 ค้นหาชื่อเมนู..." value="${esc(q)}" oninput="updateCustomerSearch(this.value,this.selectionStart)" id="customerSearch">
+      <div class="chips">
+        <button class="chip ${activeCat===''?'active':''}" onclick="window.customerMenuCategory='';customerMenuPage()">ทั้งหมด</button>
+        ${cats.map(c=>`<button class="chip ${activeCat===c?'active':''}" onclick="window.customerMenuCategory='${esc(c)}';customerMenuPage()">${esc(c)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="menu-grid">
+      ${filtered.map(m=>{
+        const inCart=db.cart?.[m.id]?.qty||0;
+        return `<div class="menu-card">
+          <div class="menu-img">${m.image?`<img src="${m.image}" alt="${esc(m.name)}">`:'🍲'}</div>
+          <div class="menu-body">
+            <span class="menu-tag">${esc(m.category||'ทั่วไป')}</span>
+            <div class="menu-title">${esc(m.name)}</div>
+            ${m.note?`<div class="sub">${esc(m.note)}</div>`:''}
+            <div class="menu-foot">
+              <strong style="font-size:17px">${money(m.price)}</strong>
+              ${inCart>0?`<div class="row" style="gap:6px">
+                <button class="secondary sm" onclick="changeCartQty('${m.id}',-1)">−</button>
+                <b>${inCart}</b>
+                <button class="sm" onclick="changeCartQty('${m.id}',1)">＋</button>
+              </div>`:`<button class="sm" onclick="addToCart('${m.id}')">＋ เพิ่ม</button>`}
+            </div>
+          </div>
+        </div>`;
+      }).join('')||'<div class="empty card" style="grid-column:1/-1">ไม่พบเมนูที่ค้นหา</div>'}
+    </div>
+
+    ${cartQty>0?`<div class="cart-float" onclick="openCartModal()">
+      <div class="row">
+        <span class="pill" style="background:var(--primary);color:#fff">${cartQty} รายการ</span>
+        <strong>ดูตะกร้า & ยืนยันสั่งอาหาร</strong>
+      </div>
+      <strong style="font-size:17px">${money(cartTotal())} →</strong>
+    </div>`:''}
+  `;
+}
+
+function setCustomerTable(){
+  const t=prompt('ระบุหมายเลขโต๊ะของคุณ (เช่น 01, 02):',db.activeTable||'');
+  if(t===null)return;
+  db.activeTable=t.trim();
+  save();
+  customerMenuPage();
+}
+function updateCustomerSearch(value,pos){
+  window.customerMenuQuery=value;
+  customerMenuPage();
+  const e=document.getElementById('customerSearch');
+  if(e){e.focus();e.setSelectionRange(pos,pos);}
+}
+function cartTotal(){
+  return Object.entries(db.cart||{}).reduce((sum,[mid,x])=>sum+(db.menus.find(m=>m.id===mid)?.price||0)*x.qty,0);
+}
+function addToCart(mid){
+  const m=db.menus.find(x=>x.id===mid);
+  if(!m||!m.active){toast('เมนูนี้ปิดขายแล้ว');return}
+  db.cart=db.cart||{};
+  db.cart[mid]=db.cart[mid]||{qty:0,note:''};
+  db.cart[mid].qty++;
+  save();
+  customerMenuPage();
+}
+function changeCartQty(mid,delta){
+  const x=db.cart?.[mid];if(!x)return;
+  x.qty+=delta;
+  if(x.qty<=0)delete db.cart[mid];
+  save();
+  if(document.getElementById('modalback').classList.contains('show'))openCartModal();
+  customerMenuPage();
+}
+function setCartNote(mid,note){
+  if(db.cart?.[mid]){db.cart[mid].note=note;save();}
+}
+function openCartModal(){
+  const entries=Object.entries(db.cart||{}).filter(([mid])=>db.menus.find(m=>m.id===mid&&m.active));
+  if(!entries.length){closeModal();return;}
+  const openBill=activeBillId?db.orders.find(o=>o.id===activeBillId&&!o.cancelled&&!o.paid):null;
+
+  showModal(`
+    <h2>🛒 รายการที่เลือก</h2>
+    <div class="field" style="margin-bottom:12px">
+      <label>หมายเลขโต๊ะ</label>
+      <input id="cartTableInput" placeholder="เช่น 01 (หรือสั่งกลับบ้าน)" value="${esc(openBill?openBill.table:db.activeTable)}" ${activeBillId?'readonly':''}>
+    </div>
+    ${entries.map(([mid,x])=>{
+      const m=db.menus.find(z=>z.id===mid);
+      return `<div class="itemline" style="align-items:flex-start">
+        <div style="flex:1">
+          <b>${esc(m.name)}</b> <span class="sub">(${money(m.price)})</span>
+          <input class="search" style="margin-top:6px;padding:7px 10px;font-size:13px" placeholder="หมายเหตุ เช่น เผ็ดน้อย, ไม่ใส่ผงชูรส" value="${esc(x.note||'')}" oninput="setCartNote('${mid}',this.value)">
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="secondary sm" onclick="changeCartQty('${mid}',-1)">−</button>
+          <b>${x.qty}</b>
+          <button class="sm" onclick="changeCartQty('${mid}',1)">＋</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="itemline" style="margin-top:8px">
+      <strong>ยอดรวมรายการนี้</strong>
+      <strong style="font-size:18px;color:var(--primary)">${money(cartTotal())}</strong>
+    </div>
+    ${openBill?`<div class="notice" style="margin-top:10px">รายการนี้จะถูกเพิ่มเฉพาะในบิล <b>${esc(openBill.code)}</b> เท่านั้น</div>`:''}
+    <div class="modalfoot">
+      <button class="secondary" onclick="closeModal()">เลือกเพิ่ม</button>
+      <button onclick="submitCustomerOrder()">✅ ยืนยันสั่งอาหาร</button>
+    </div>
+  `);
+}
+
+function submitCustomerOrder(){
+  const items=Object.entries(db.cart||{}).map(([mid,x])=>{
+    const m=db.menus.find(z=>z.id===mid);
+    if(!m||!m.active)return null;
+    return {id:id('I'),menuId:m.id,name:m.name,price:Number(m.price),qty:x.qty,departmentId:m.departmentId,status:'waiting',note:(x.note||'').trim(),createdAt:now()};
+  }).filter(Boolean);
+  if(!items.length){toast('กรุณาเลือกเมนูก่อน');return}
+  const tableInput=document.getElementById('cartTableInput')?.value.trim()||'';
+  db.activeTable=tableInput;
+
+  if(activeBillId){
+    const targetOrder=db.orders.find(o=>o.id===activeBillId&&!o.cancelled&&!o.paid);
+    if(!targetOrder){toast('ไม่พบบิลที่ต้องการเพิ่มรายการ');activeBillId=null;return}
+    targetOrder.items.push(...items);
+    db.currentOrderId=targetOrder.id;
+    db.cart={};
+    log('order_item','เพิ่มเมนูในบิล '+targetOrder.code,`เพิ่ม ${items.length} รายการ`,{orderId:targetOrder.id});
+    notify('มีรายการเพิ่มในบิล',`${targetOrder.code} · เพิ่ม ${items.length} รายการ`);
+    activeBillId=null;
+    save();closeModal();toast('เพิ่มเมนูในบิลเรียบร้อย');go('mybill');
+    return;
+  }
+
+  const o={id:id('O'),code:'LB'+String(db.orders.length+1).padStart(4,'0'),table:tableInput,createdAt:now(),startedAt:null,receivedAt:null,cancelled:false,paid:false,paidAt:null,paymentMethod:null,discount:0,items};
+  db.orders.unshift(o);
+  db.currentOrderId=o.id;
+  db.cart={};
+  log('order','สร้างบิล '+o.code,'ลูกค้าสั่งอาหารจากหน้าร้าน',{orderId:o.id});
+  notify('มีออเดอร์ใหม่!',`${o.code} · โต๊ะ ${o.table||'-'}`);
+  save();closeModal();toast('ส่งออเดอร์เป็นบิลใหม่แล้ว · '+o.code);go('mybill');
+}
+
+function startNewCustomerOrder(){activeBillId=null;db.cart={};go('menu')}
+
+function customerBillPage(){
+  const o=db.orders.find(x=>x.id===db.currentOrderId)||db.orders.find(x=>!x.cancelled&&!x.paid&&(db.activeTable?x.table===db.activeTable:true));
+  const total=o?billTotal(o):0;
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>🧾 บิลของฉัน</h1><div class="sub">ติดตามสถานะอาหารแบบเรียลไทม์</div></div>
+      <button onclick="startNewCustomerOrder()">＋ สั่งอาหารใหม่</button>
+    </div>
+    ${!o?'<div class="empty card">ยังไม่มีบิลของคุณในขณะนี้</div>':`
+    <div class="card">
+      <div class="row between">
+        <div>
+          <div class="sub">รหัสบิล</div>
+          <h2 style="margin:2px 0">${esc(o.code)}</h2>
+          <div class="sub">โต๊ะ ${esc(o.table||'-')} · ${fmt(o.createdAt)}</div>
+        </div>
+        ${statusPill(orderStatus(o))}
+      </div>
+      <div class="detail">
+        ${o.items.map(i=>`<div class="itemline">
+          <div>
+            <b>${esc(i.name)} × ${i.qty}</b>
+            <div class="sub">${esc(i.note||'ไม่มีหมายเหตุ')} · ${esc(deptName(i.departmentId))}</div>
+          </div>
+          <div style="text-align:right">
+            ${statusPill(itemStatusText(i.status))}
+            <div style="margin-top:4px;font-weight:600">${money(i.price*i.qty)}</div>
+          </div>
+        </div>`).join('')}
+        <div class="itemline">
+          <strong>รวมสุทธิ</strong>
+          <strong style="font-size:19px;color:var(--primary)">${money(total)}</strong>
+        </div>
+      </div>
+      ${!o.paid&&!o.cancelled?`<div class="row" style="margin-top:14px"><button onclick="addMenuToBill('${o.id}')">＋ เพิ่มเมนูในบิลนี้</button>${!o.receivedAt?`<button class="danger" onclick="cancelCustomerOrder('${o.id}')">ยกเลิกบิล</button>`:''}</div>`:''}
+      ${o.paid?`<div class="notice" style="margin-top:14px;background:var(--green-soft);color:var(--green);border-color:#bbf7d0">✅ ชำระเงินเรียบร้อยแล้ว (${esc(o.paymentMethod)}) ขอบคุณที่ใช้บริการครับ</div>`:o.receivedAt?'<div class="notice" style="margin-top:14px">🔒 ร้านรับออเดอร์แล้ว ไม่สามารถยกเลิกบิลหรือรายการเดิมได้ แต่ยังเพิ่มเมนูในบิลนี้ได้</div>':'<div class="notice" style="margin-top:14px">⏳ กำลังรอร้านยืนยันรับบิล</div>'}
+    </div>`}
+  `;
+}
+
+function addMenuToBill(oid){
+  const o=db.orders.find(x=>x.id===oid);
+  if(!o||o.paid||o.cancelled){toast('บิลนี้ไม่สามารถเพิ่มเมนูได้');return}
+  activeBillId=oid;db.currentOrderId=oid;db.activeTable=o.table||db.activeTable;db.cart={};closeModal();go('menu');
+}
+
+function cancelCustomerOrder(oid){
+  const o=db.orders.find(x=>x.id===oid);
+  if(!o||o.receivedAt||o.cancelled||o.paid){toast('ร้านรับออเดอร์แล้ว หรือบิลถูกปิด ไม่สามารถยกเลิกได้');return}
+  if(!confirm('ยืนยันยกเลิกบิลก่อนเริ่มทำอาหาร?'))return;
+  o.cancelled=true;
+  o.items.forEach(i=>i.status='cancelled');
+  log('cancel','ลูกค้ายกเลิกบิล '+o.code,'ยกเลิกก่อนเริ่มดำเนินงาน',{orderId:o.id});
+  notify('บิลถูกยกเลิก',o.code);
+  save();customerBillPage();
+}
+
+// ==================== HELPERS ====================
+function billSubtotal(o){return (o.items||[]).filter(i=>i.status!=='cancelled').reduce((s,i)=>s+i.price*i.qty,0)}
+function billTotal(o){return Math.max(0,billSubtotal(o)-(Number(o.discount)||0))}
+function orderStatus(o){
+  if(o.cancelled)return 'ยกเลิก';
+  if(o.paid)return 'ชำระเงินแล้ว';
+  if(!o.receivedAt)return 'รอยืนยันรับบิล';
+  const its=(o.items||[]).filter(i=>i.status!=='cancelled');
+  if(its.length&&its.every(i=>i.status==='done'))return 'พร้อมชำระเงิน';
+  if(its.some(i=>i.status==='making'))return 'กำลังดำเนินงาน';
+  return 'รับบิลแล้ว';
+}
+function itemStatusText(st){
+  return st==='done'?'เสร็จแล้ว':st==='making'?'กำลังทำ':st==='cancelled'?'ยกเลิก':'รอดำเนินงาน';
+}
+function statusPill(s){
+  let c=(s==='ชำระเงินแล้ว'||s==='พร้อมชำระเงิน'||s==='เสร็จแล้ว')?'green'
+       :(s==='กำลังดำเนินงาน'||s==='กำลังทำ')?'amber'
+       :(s==='ยกเลิก')?'red'
+       :(s==='รอยืนยันรับบิล')?'blue'
+       :(s==='รับบิลแล้ว')?'purple':'';
+  return `<span class="pill ${c}">${esc(s)}</span>`;
+}
+function metric(label,value,hint='',hl=false){
+  return `<div class="card metric ${hl?'highlight':''}"><div class="label">${label}</div><div class="value">${value}</div><div class="hint">${hint}</div></div>`;
+}
+
+// ==================== DASHBOARD ====================
+function dashboardPage(){
+  const todayPaid=db.orders.filter(o=>o.paid&&isToday(o.paidAt||o.createdAt));
+  const todaySales=todayPaid.reduce((s,o)=>s+billTotal(o),0);
+  const openOrders=db.orders.filter(o=>!o.cancelled&&!o.paid);
+  const working=openOrders.filter(o=>['รอยืนยันรับบิล','รับบิลแล้ว','กำลังดำเนินงาน'].includes(orderStatus(o)));
+  const ready=openOrders.filter(o=>orderStatus(o)==='พร้อมชำระเงิน');
+
+  const itemCounts={};
+  db.orders.filter(o=>!o.cancelled&&isToday(o.createdAt)).forEach(o=>{
+    o.items.filter(i=>i.status!=='cancelled').forEach(i=>{
+      itemCounts[i.name]=(itemCounts[i.name]||0)+i.qty;
+    });
+  });
+  const topItems=Object.entries(itemCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>📊 ภาพรวม & ยอดขายวันนี้</h1><div class="sub">${new Date().toLocaleDateString('th-TH',{dateStyle:'full'})}</div></div>
+      <div class="row">
+        <button class="secondary" onclick="openQrGenerator()">📱 สร้าง QR โต๊ะ</button>
+        <button onclick="newOrder()">＋ เปิดบิลใหม่</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      ${metric('ยอดขายวันนี้ (รับเงินแล้ว)',money(todaySales),`ปิดบิลแล้ว ${todayPaid.length} บิล`,true)}
+      ${metric('บิลเปิดอยู่ทั้งหมด',openOrders.length,'รอทำ / กำลังทำ / รอคิดเงิน')}
+      ${metric('กำลังทำในครัว',working.length,'รายการที่ยังไม่เสร็จ')}
+      ${metric('พร้อมคิดเงิน',ready.length,'อาหารครบทุกจานแล้ว')}
+    </div>
+
+    <div class="section grid" style="grid-template-columns:1.4fr 1fr">
+      <div class="card">
+        <div class="row between"><h2>บิลที่เปิดอยู่ล่าสุด</h2><button class="secondary sm" onclick="go('orders')">จัดการบิลทั้งหมด</button></div>
+        ${openOrders.slice(0,6).map(o=>`<div class="itemline">
+          <div>
+            <b>${esc(o.code)}</b> <span class="pill">โต๊ะ ${esc(o.table||'-')}</span>
+            <div class="sub">${o.items.length} รายการ · ${timeOnly(o.createdAt)}</div>
+          </div>
+          <div class="row">
+            <strong>${money(billTotal(o))}</strong>
+            ${statusPill(orderStatus(o))}
+            <button class="secondary sm" onclick="viewOrder('${o.id}')">เปิด</button>
+          </div>
+        </div>`).join('')||'<div class="empty">ไม่มีบิลค้างในขณะนี้</div>'}
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h2>🔥 เมนูขายดีวันนี้</h2>
+          ${topItems.map(([name,qty],idx)=>`<div class="itemline">
+            <div><b>${idx+1}. ${esc(name)}</b></div>
+            <span class="pill green">${qty} จาน</span>
+          </div>`).join('')||'<div class="empty">ยังไม่มีข้อมูลการขายวันนี้</div>'}
+        </div>
+
+        <div class="card">
+          <div class="row between"><h2>🔔 การแจ้งเตือน</h2><button class="ghost sm" onclick="markAllRead()">อ่านทั้งหมด</button></div>
+          ${db.notifications.slice(0,4).map(n=>`<div class="itemline">
+            <div><b>${esc(n.title)}</b><div class="sub">${esc(n.detail)} · ${timeOnly(n.time)}</div></div>
+            ${n.read?'':'<span class="pill red">ใหม่</span>'}
+          </div>`).join('')||'<div class="empty">ไม่มีการแจ้งเตือน</div>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== ORDERS & POS PAYMENT ====================
+function ordersPage(){
+  const q=(window.orderSearchQuery||'').toLowerCase();
+  const list=db.orders.filter(o=>{
+    if(orderFilter==='active'&&(o.cancelled||o.paid))return false;
+    if(orderFilter==='paid'&&!o.paid)return false;
+    if(orderFilter==='cancelled'&&!o.cancelled)return false;
+    if(q&&!(o.code+' '+(o.table||'')).toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>📋 ศูนย์กลางบิล & คิดเงิน</h1><div class="sub">เปิดบิล เพิ่มรายการ พิมพ์ใบเสร็จ และรับชำระเงิน</div></div>
+      <button onclick="newOrder()">＋ เปิดบิลใหม่</button>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" style="max-width:250px" placeholder="🔍 ค้นหารหัสบิล หรือ โต๊ะ..." value="${esc(window.orderSearchQuery||'')}" oninput="window.orderSearchQuery=this.value;ordersPage()">
+      <div class="chips">
+        <button class="chip ${orderFilter==='active'?'active':''}" onclick="orderFilter='active';ordersPage()">กำลังเปิดบิล</button>
+        <button class="chip ${orderFilter==='paid'?'active':''}" onclick="orderFilter='paid';ordersPage()">ชำระเงินแล้ว</button>
+        <button class="chip ${orderFilter==='cancelled'?'active':''}" onclick="orderFilter='cancelled';ordersPage()">ยกเลิก</button>
+        <button class="chip ${orderFilter==='all'?'active':''}" onclick="orderFilter='all';ordersPage()">ทั้งหมด</button>
+      </div>
+    </div>
+
+    <div class="stack">
+      ${list.map(o=>`<div class="card">
+        <div class="row between">
+          <div><div class="sub">รหัสบิล · ${fmt(o.createdAt)}</div><h2 style="margin:2px 0">${esc(o.code)} <span class="pill">โต๊ะ ${esc(o.table||'-')}</span></h2></div>
+          ${statusPill(orderStatus(o))}
+        </div>
+        <div class="detail">
+          ${o.items.map(i=>`<div class="itemline"><div style="flex:1"><b>${esc(i.name)} × ${i.qty}</b><div class="sub">${esc(i.note||'ไม่มีหมายเหตุ')} · ${esc(deptName(i.departmentId))}</div></div><div style="text-align:right">${statusPill(itemStatusText(i.status))}<div><b>${money(i.price*i.qty)}</b></div></div></div>`).join('')}
+          ${o.discount?`<div class="itemline"><span>ส่วนลด</span><b>-${money(o.discount)}</b></div>`:''}
+          <div class="itemline"><strong>ยอดสุทธิ</strong><strong style="font-size:20px;color:var(--primary)">${money(billTotal(o))}</strong></div>
+          ${o.paid?`<div class="sub">ชำระแล้ว · ${esc(o.paymentMethod||'-')} · ${fmt(o.paidAt)}</div>`:''}
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="secondary sm" onclick="viewOrder('${o.id}')">รายละเอียด / พิมพ์</button>
+          ${!o.cancelled&&!o.paid&&!o.receivedAt?`<button class="success sm" onclick="confirmReceiveOrder('${o.id}')">✓ ยืนยันรับบิล</button>`:''}
+          ${!o.cancelled&&!o.paid&&!o.receivedAt?`<button class="danger sm" onclick="cancelOrder('${o.id}')">ยกเลิกบิล</button>`:''}
+          ${!o.cancelled&&!o.paid&&o.receivedAt?`<button class="secondary sm" onclick="addMenuToBill('${o.id}')">＋ เพิ่มเมนู</button>`:''}
+          ${!o.cancelled&&!o.paid&&orderStatus(o)==='พร้อมชำระเงิน'?`<button class="success sm" onclick="openPayModal('${o.id}')">💰 คิดเงิน / ปิดบิล</button>`:''}
+        </div>
+      </div>`).join('')||'<div class="empty card">ไม่พบบิลในหมวดนี้</div>'}
+    </div>
+  `;
+}
+
+function newOrder(){
+  const available=db.menus.filter(m=>m.active);
+  if(!available.length){toast('ยังไม่มีเมนูที่เปิดขาย');return}
+  let opts=available.map(m=>`<option value="${m.id}">${esc(m.name)} · ${money(m.price)}</option>`).join('');
+  showModal(`
+    <h2>＋ เปิดบิลใหม่</h2>
+    <div class="formgrid">
+      <div class="field"><label>หมายเลขโต๊ะ</label><input id="newTable" placeholder="เช่น 04"></div>
+      <div class="field"><label>เมนูอาหาร</label><select id="newMenu">${opts}</select></div>
+      <div class="field"><label>จำนวน</label><input id="newQty" type="number" min="1" value="1"></div>
+      <div class="field"><label>หมายเหตุ</label><input id="newNote" placeholder="เช่น เผ็ดมาก, กลับบ้าน"></div>
+    </div>
+    <div class="modalfoot">
+      <button class="secondary" onclick="closeModal()">ยกเลิก</button>
+      <button onclick="createOrder()">สร้างบิล</button>
+    </div>
+  `);
+}
+
+function createOrder(){
+  const m=db.menus.find(x=>x.id===document.getElementById('newMenu').value);
+  const qty=Math.max(1,parseInt(document.getElementById('newQty').value)||1);
+  if(!m)return;
+  const o={
+    id:id('O'),
+    code:'LB'+String(db.orders.length+1).padStart(4,'0'),
+    table:document.getElementById('newTable').value.trim(),
+    createdAt:now(),
+    startedAt:null,
+    receivedAt:null,
+    cancelled:false,
+    paid:false,
+    paidAt:null,
+    paymentMethod:null,
+    discount:0,
+    items:[{id:id('I'),menuId:m.id,name:m.name,price:Number(m.price),qty,departmentId:m.departmentId,status:'waiting',note:document.getElementById('newNote').value.trim(),createdAt:now()}]
+  };
+  db.orders.unshift(o);
+  log('order','เปิดบิล '+o.code,'เปิดบิลใหม่พร้อม '+m.name,{orderId:o.id});
+  notify('เปิดบิลใหม่',o.code+' · โต๊ะ '+(o.table||'-'));
+  save();closeModal();toast('สร้างบิลแล้ว');render();
+}
+
+function viewOrder(oid){
+  const o=db.orders.find(x=>x.id===oid);if(!o)return;
+  const locked=o.cancelled||o.paid;
+  showModal(`
+    <div class="row between">
+      <div><h2>บิล ${esc(o.code)}</h2><div class="sub">โต๊ะ ${esc(o.table||'-')} · เปิดบิล ${fmt(o.createdAt)}</div></div>
+      ${statusPill(orderStatus(o))}
+    </div>
+    <div class="detail">
+      ${o.items.map(i=>`<div class="itemline">
+        <div>
+          <b>${esc(i.name)}</b> × ${i.qty}
+          <div class="sub">${esc(deptName(i.departmentId))} · ${esc(i.note||'ไม่มีหมายเหตุ')}</div>
+        </div>
+        <div style="text-align:right">
+          ${statusPill(itemStatusText(i.status))}
+          <div style="margin-top:4px;font-weight:600">${money(i.price*i.qty)}</div>
+        </div>
+      </div>`).join('')}
+      ${o.discount?`<div class="itemline"><span class="sub">ส่วนลด</span><span class="sub">-${money(o.discount)}</span></div>`:''}
+      <div class="itemline"><strong>ยอดรวมสุทธิ</strong><strong style="font-size:18px;color:var(--primary)">${money(billTotal(o))}</strong></div>
+    </div>
+    <div class="modalfoot">
+      <button class="secondary no-print" onclick="window.print()">🖨️ พิมพ์ใบเสร็จ</button>
+      ${!locked?`<button class="secondary no-print" onclick="addMenuToBill('${o.id}')">＋ เพิ่มเมนู</button>`:''}
+      ${!locked&&!o.receivedAt?`<button class="success no-print" onclick="confirmReceiveOrder('${o.id}')">✓ ยืนยันรับบิล</button>`:''}
+      ${!locked&&!o.receivedAt?`<button class="danger no-print" onclick="cancelOrder('${o.id}')">ยกเลิกบิล</button>`:''}
+      ${!locked&&orderStatus(o)==='พร้อมชำระเงิน'?`<button class="success no-print" onclick="openPayModal('${o.id}')">💰 คิดเงิน / ปิดบิล</button>`:''}
+      <button class="secondary no-print" onclick="closeModal()">ปิด</button>
+    </div>
+  `);
+}
+
+function addItem(oid){
+  const o=db.orders.find(x=>x.id===oid),available=db.menus.filter(m=>m.active);
+  if(!o||o.paid||o.cancelled)return;
+  showModal(`
+    <h2>＋ เพิ่มเมนูเข้าบิล ${esc(o.code)}</h2>
+    <div class="formgrid">
+      <div class="field"><label>เมนู</label><select id="addMenu">${available.map(m=>`<option value="${m.id}">${esc(m.name)} · ${money(m.price)}</option>`).join('')}</select></div>
+      <div class="field"><label>จำนวน</label><input id="addQty" type="number" min="1" value="1"></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>หมายเหตุ</label><input id="addNote" placeholder="เช่น เผ็ดน้อย"></div>
+    <div class="modalfoot">
+      <button class="secondary" onclick="viewOrder('${oid}')">กลับ</button>
+      <button onclick="confirmAddItem('${oid}')">เพิ่มรายการ</button>
+    </div>
+  `);
+}
+
+function confirmAddItem(oid){
+  const o=db.orders.find(x=>x.id===oid);
+  const m=db.menus.find(x=>x.id===document.getElementById('addMenu').value);
+  const qty=Math.max(1,parseInt(document.getElementById('addQty').value)||1);
+  const note=(document.getElementById('addNote')?.value||'').trim();
+  if(!o||!m||o.paid||o.cancelled)return;
+  o.items.push({id:id('I'),menuId:m.id,name:m.name,price:Number(m.price),qty,departmentId:m.departmentId,status:'waiting',note,createdAt:now()});
+  log('order_item','เพิ่มรายการใน '+o.code,m.name+' × '+qty,{orderId:o.id});
+  notify('มีรายการเพิ่ม',o.code+' · '+m.name);
+  save();viewOrder(oid);
+}
+
+function confirmReceiveOrder(oid){
+  const o=db.orders.find(x=>x.id===oid);
+  if(!o||o.paid||o.cancelled||o.receivedAt)return;
+  o.receivedAt=now();
+  log('order_received','ยืนยันรับบิล '+o.code,'ร้านยืนยันรับออเดอร์แล้ว',{orderId:o.id});
+  notify('ร้านรับบิลแล้ว',o.code+' · โต๊ะ '+(o.table||'-'));
+  save();viewOrder(oid);
+}
+
+function cancelOrder(oid){
+  if(!requireOwnerMode())return;
+  const o=db.orders.find(x=>x.id===oid);
+  if(!o||o.paid||o.cancelled)return;
+  if(o.receivedAt){toast('🔒 รับบิลแล้ว ไม่สามารถยกเลิกบิลหรือรายการได้');return}
+  if(!confirm('ยืนยันยกเลิกบิลนี้?'))return;
+  o.cancelled=true;
+  o.items.forEach(i=>i.status='cancelled');
+  log('cancel','ยกเลิกบิล '+o.code,'ยกเลิกโดยเจ้าของร้าน',{orderId:o.id});
+  notify('บิลถูกยกเลิก',o.code);
+  save();closeModal();render();
+}
+
+function openPayModal(oid){
+  const o=db.orders.find(x=>x.id===oid);if(!o||o.paid||o.cancelled)return;
+  const sub=billSubtotal(o);
+  const disc=Number(o.discount)||0;
+  const net=Math.max(0,sub-disc);
+  const pp=encodeURIComponent(db.settings.promptpayId||'0812345678');
+
+  showModal(`
+    <h2>💰 คิดเงิน & ปิดบิล ${esc(o.code)}</h2>
+    <div class="sub">โต๊ะ ${esc(o.table||'-')} · ${o.items.length} รายการ</div>
+    <div class="detail">
+      <div class="itemline"><span>ยอดรวมอาหาร</span><b>${money(sub)}</b></div>
+      <div class="itemline">
+        <span>ส่วนลด (บาท)</span>
+        <input id="payDiscount" type="number" min="0" max="${sub}" value="${disc}" style="width:110px;text-align:right;padding:6px 10px" oninput="updatePayCalc('${o.id}')">
+      </div>
+      <div class="itemline"><strong>ยอดชำระสุทธิ</strong><strong id="payNetText" style="font-size:22px;color:var(--primary)">${money(net)}</strong></div>
+    </div>
+
+    <div class="field" style="margin-top:14px">
+      <label>ช่องทางการชำระเงิน</label>
+      <div class="pay-methods">
+        <div class="pay-opt ${payMethod==='PromptPay'?'selected':''}" onclick="selectPayMethod('PromptPay','${o.id}')">📱 โอน / QR</div>
+        <div class="pay-opt ${payMethod==='เงินสด'?'selected':''}" onclick="selectPayMethod('เงินสด','${o.id}')">💵 เงินสด</div>
+        <div class="pay-opt ${payMethod==='บัตร/อื่นๆ'?'selected':''}" onclick="selectPayMethod('บัตร/อื่นๆ','${o.id}')">💳 บัตร/อื่นๆ</div>
+      </div>
+    </div>
+
+    ${payMethod==='PromptPay'?`<div class="qr-box">
+      <div class="sub" style="margin-bottom:8px">สแกนจ่าย PromptPay: <b>${esc(db.settings.promptpayId||'ยังไม่ตั้งค่าเบอร์/เลขพร้อมเพย์')}</b></div>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=PromptPay:${pp}:${net}" alt="QR Payment" style="width:150px;height:150px;border-radius:10px;border:1px solid var(--line)">
+    </div>`:`<div class="field" style="margin-top:12px">
+      <label>รับเงินมา (บาท) — คำนวณเงินทอน</label>
+      <input id="cashReceived" type="number" placeholder="เช่น 500" oninput="updateChangeCalc(${net})">
+      <div class="sub" id="cashChangeText" style="font-weight:600;color:var(--green)"></div>
+    </div>`}
+
+    <div class="modalfoot">
+      <button class="secondary" onclick="viewOrder('${o.id}')">กลับ</button>
+      <button class="success" onclick="confirmPayment('${o.id}')">✅ ยืนยันรับเงิน & ปิดบิล</button>
+    </div>
+  `);
+}
+
+function selectPayMethod(m,oid){payMethod=m;openPayModal(oid)}
+function updatePayCalc(oid){
+  const o=db.orders.find(x=>x.id===oid);if(!o)return;
+  const sub=billSubtotal(o);
+  const disc=Math.max(0,Number(document.getElementById('payDiscount')?.value)||0);
+  o.discount=disc;
+  const net=Math.max(0,sub-disc);
+  const el=document.getElementById('payNetText');
+  if(el)el.textContent=money(net);
+}
+function updateChangeCalc(net){
+  const rec=Number(document.getElementById('cashReceived')?.value)||0;
+  const el=document.getElementById('cashChangeText');
+  if(!el)return;
+  if(rec>=net)el.textContent='เงินทอน: '+money(rec-net);
+  else if(rec>0)el.textContent='ยังขาดอีก: '+money(net-rec);
+  else el.textContent='';
+}
+function confirmPayment(oid){
+  const o=db.orders.find(x=>x.id===oid);if(!o||o.paid||o.cancelled)return;
+  if(orderStatus(o)!=='พร้อมชำระเงิน'){toast('ยังปิดบิลไม่ได้ ต้องทำอาหารให้ครบก่อน');return}
+  const sub=billSubtotal(o);
+  const disc=Math.max(0,Number(document.getElementById('payDiscount')?.value)||0);
+  if(disc>sub){toast('ส่วนลดต้องไม่เกินยอดอาหาร');return}
+  o.discount=disc;
+  if(payMethod==='เงินสด'){const received=Number(document.getElementById('cashReceived')?.value)||0;if(received<billTotal(o)){toast('จำนวนเงินที่รับมายังไม่ครบ');return}}
+  o.paid=true;
+  o.paidAt=now();
+  o.paymentMethod=payMethod;
+  log('payment','รับชำระเงิน '+o.code,`${money(billTotal(o))} (${payMethod})`,{orderId:o.id});
+  notify('ปิดบิลรับเงินแล้ว',`${o.code} · ${money(billTotal(o))}`);
+  save();closeModal();toast('✅ ปิดบิลรับเงินเรียบร้อยแล้ว');render();
+}
+
+// ==================== KITCHEN DISPLAY SYSTEM (KDS) ====================
+function outputPage(){
+  if(!requireStaffMode())return;
+  const pending=db.orders.filter(o=>o.receivedAt&&!o.cancelled&&!o.paid).flatMap(o=>o.items.filter(i=>i.status!=='done'&&i.status!=='cancelled').map(i=>({o,i})));
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>🔥 จอครัว (Kitchen Display)</h1><div class="sub">จัดการคิวอาหารแยกตามแผนก กดอัปเดตสถานะส่งกลับบิลอัตโนมัติ</div></div>
+    </div>
+
+    <div class="kds-grid">
+      ${db.departments.filter(d=>d.active).map(d=>{
+        const tasks=pending.filter(x=>x.i.departmentId===d.id);
+        return `<div class="kds-card">
+          <div class="row between">
+            <h2 style="margin:0">${esc(d.name)}</h2>
+            <span class="pill ${tasks.length?'amber':'green'}">${tasks.length} คิว</span>
+          </div>
+          ${tasks.map(({o,i})=>`<div class="kds-item ${i.status==='making'?'making':''}">
+            <div class="row between">
+              <div>
+                <strong style="font-size:16px">${esc(i.name)} × ${i.qty}</strong>
+                <div class="sub">โต๊ะ <b>${esc(o.table||'-')}</b> · บิล ${esc(o.code)} · ${timeOnly(i.createdAt)}</div>
+                ${i.note?`<div style="margin-top:4px;color:var(--red);font-size:13px;font-weight:600">📌 ${esc(i.note)}</div>`:''}
+              </div>
+              <div>
+                ${i.status==='waiting'
+                  ?`<button class="sm" onclick="startItem('${o.id}','${i.id}')">🍳 เริ่มทำ</button>`
+                  :`<button class="success sm" onclick="finishItem('${o.id}','${i.id}')">✅ เสร็จแล้ว</button>`}
+              </div>
+            </div>
+          </div>`).join('')||'<div class="empty">✨ เคลียร์คิวครบแล้ว</div>'}
+        </div>`;
+      }).join('')||'<div class="empty card">ยังไม่มีแผนกครัว</div>'}
+    </div>
+
+    <div class="section card">
+      <h2>✅ รายการที่ทำเสร็จล่าสุด</h2>
+      ${db.outputs.slice(0,10).map(x=>`<div class="itemline">
+        <div><b>${esc(x.name)}</b> <span class="sub">· บิล ${esc(x.orderCode)} (${esc(x.department)})</span></div>
+        <span class="sub">${timeOnly(x.time)}</span>
+      </div>`).join('')||'<div class="empty">ยังไม่มีประวัติการส่งอาหาร</div>'}
+    </div>
+  `;
+}
+
+function startItem(oid,iid){
+  if(!requireStaffMode())return;
+  const o=db.orders.find(x=>x.id===oid),i=o?.items.find(x=>x.id===iid);
+  if(!o||!o.receivedAt||!i||i.status!=='waiting')return;
+  i.status='making';
+  if(!o.startedAt)o.startedAt=now();
+  log('work_start','เริ่มทำอาหาร',i.name+' · '+o.code,{orderId:o.id,itemId:i.id,departmentId:i.departmentId});
+  save();render();
+}
+function finishItem(oid,iid){
+  if(!requireStaffMode())return;
+  const o=db.orders.find(x=>x.id===oid),i=o?.items.find(x=>x.id===iid);
+  if(!o||!i||i.status!=='making')return;
+  i.status='done';
+  const out={id:id('OUT'),orderId:o.id,orderCode:o.code,itemId:i.id,menuId:i.menuId,name:i.name,departmentId:i.departmentId,department:deptName(i.departmentId),time:now()};
+  db.outputs.unshift(out);
+  log('work_done','อาหารเสร็จพร้อมเสิร์ฟ',i.name+' · '+o.code,{orderId:o.id,itemId:i.id,outputId:out.id});
+  if(orderStatus(o)==='พร้อมชำระเงิน')notify('เสิร์ฟครบทั้งบิลแล้ว',o.code+' · พร้อมคิดเงิน');
+  save();render();
+}
+
+// ==================== DEPARTMENTS & MENUS ====================
+function deptName(did){return db.departments.find(d=>d.id===did)?.name||'ไม่ระบุแผนก'}
+function departmentsPage(){
+  if(!requireOwnerMode())return;
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>♨️ แผนกครัว</h1><div class="sub">แบ่งสเตชันการทำงาน เช่น เตาลาบ เตาต้ม บาร์น้ำ</div></div>
+      <button onclick="editDept()">＋ เพิ่มแผนก</button>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      ${db.departments.map(d=>`<div class="card">
+        <div class="row between"><b>${esc(d.name)}</b>${d.active?'<span class="pill green">เปิดใช้งาน</span>':'<span class="pill">ปิดใช้งาน</span>'}</div>
+        <p class="sub">ดูแล ${d.menuIds.length} เมนู</p>
+        ${d.menuIds.map(mid=>`<div class="itemline">${esc(db.menus.find(m=>m.id===mid)?.name||'เมนูที่ถูกลบ')}</div>`).join('')||'<div class="sub">ยังไม่ได้ผูกเมนู</div>'}
+        <div class="row" style="margin-top:14px">
+          <button class="secondary sm" onclick="editDept('${d.id}')">แก้ไข</button>
+          <button class="danger sm" onclick="deleteDept('${d.id}')">ลบ</button>
+        </div>
+      </div>`).join('')}
+    </div>
+  `;
+}
+
+function editDept(did){
+  if(!requireOwnerMode())return;
+  const d=db.departments.find(x=>x.id===did)||{id:'',name:'',menuIds:[],active:true};
+  showModal(`
+    <h2>${did?'แก้ไข':'เพิ่ม'}แผนกครัว</h2>
+    <div class="field"><label>ชื่อแผนก</label><input id="deptName" value="${esc(d.name)}"></div>
+    <div class="field" style="margin-top:12px"><label>เมนูที่รับผิดชอบ</label>
+      <div class="detail" style="max-height:220px;overflow:auto">
+        ${db.menus.map(m=>`<label class="row" style="padding:5px"><input type="checkbox" class="deptMenu" value="${m.id}" ${d.menuIds.includes(m.id)?'checked':''}> ${esc(m.name)}</label>`).join('')}
+      </div>
+    </div>
+    <div class="field" style="margin-top:12px"><label class="row"><input type="checkbox" id="deptActive" ${d.active?'checked':''}> เปิดใช้งานแผนกนี้</label></div>
+    <div class="modalfoot">
+      <button class="secondary" onclick="closeModal()">ยกเลิก</button>
+      <button onclick="saveDept('${did||''}')">บันทึก</button>
+    </div>
+  `);
+}
+function saveDept(did){
+  if(!requireOwnerMode())return;
+  const name=document.getElementById('deptName').value.trim();if(!name){toast('กรุณาใส่ชื่อแผนก');return}
+  const menuIds=[...document.querySelectorAll('.deptMenu:checked')].map(x=>x.value),active=document.getElementById('deptActive').checked;
+  let d=db.departments.find(x=>x.id===did);
+  if(d)Object.assign(d,{name,menuIds,active});
+  else{d={id:id('D'),name,menuIds,active};db.departments.push(d);}
+  menuIds.forEach(mid=>{const m=db.menus.find(x=>x.id===mid);if(m)m.departmentId=d.id});
+  log('department',did?'แก้ไขแผนก':'สร้างแผนก',name,{departmentId:d.id});
+  save();closeModal();render();
+}
+function deleteDept(did){
+  if(!requireOwnerMode())return;
+  const d=db.departments.find(x=>x.id===did);if(!d)return;
+  if(!confirm('ยืนยันลบแผนกนี้?'))return;
+  db.departments=db.departments.filter(x=>x.id!==did);
+  db.menus.forEach(m=>{if(m.departmentId===did)m.departmentId=''});
+  log('department','ลบแผนก',d.name,{departmentId:did});
+  save();render();
+}
+
+function menusPage(){
+  if(!requireOwnerMode())return;
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead">
+      <div><h1>จัดการเมนู</h1><div class="sub">เปิด–ปิดขายรายเมนู หรือจัดการสถานะทั้งหมดได้จากปุ่มเดียว</div></div>
+      <div class="row">
+        <button class="secondary" onclick="toggleAllMenus()" ${db.menus.length?'':'disabled'}>${db.menus.some(m=>m.active)?'⏸ ปิดการขายทั้งหมด':'▶ เปิดขายทั้งหมด'}</button>
+        <button onclick="editMenu()">＋ เพิ่มเมนูใหม่</button>
+      </div>
+    </div>
+    <div class="notice" style="margin-bottom:14px">กำลังเปิดขาย ${db.menus.filter(m=>m.active).length} จาก ${db.menus.length} เมนู · เมนูที่ปิดจะไม่แสดงในหน้าสั่งอาหาร</div>
+    <div class="tablewrap">
+      <table class="table">
+        <thead><tr><th>เมนู</th><th>หมวดหมู่</th><th>ราคา</th><th>แผนกครัว</th><th>สถานะขาย</th><th>จัดการ</th></tr></thead>
+        <tbody>
+          ${db.menus.map(m=>`<tr>
+            <td><div class="row">${m.image?`<img src="${m.image}" style="width:44px;height:44px;object-fit:cover;border-radius:10px">`:'🍲'}<b>${esc(m.name)}</b></div></td>
+            <td><span class="pill">${esc(m.category||'ทั่วไป')}</span></td>
+            <td><strong>${money(m.price)}</strong></td>
+            <td>${esc(deptName(m.departmentId))}</td>
+            <td><button class="${m.active?'success':'secondary'} sm" onclick="toggleMenuActive('${m.id}')">${m.active?'เปิดขาย':'ของหมด/ปิด'}</button></td>
+            <td>
+              <button class="secondary sm" onclick="editMenu('${m.id}')">แก้ไข</button>
+              <button class="danger sm" onclick="deleteMenu('${m.id}')">ลบ</button>
+            </td>
+          </tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีเมนู</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function editMenu(mid){
+  if(!requireOwnerMode())return;
+  const m=db.menus.find(x=>x.id===mid)||{id:'',name:'',price:0,category:'ทั่วไป',departmentId:db.departments[0]?.id||'',active:false,image:'',note:''};
+  showModal(`
+    <h2>${mid?'แก้ไข':'เพิ่ม'}เมนูอาหาร</h2>
+    <div class="formgrid">
+      <div class="field"><label>ชื่อเมนู</label><input id="menuName" value="${esc(m.name)}"></div>
+      <div class="field"><label>ราคา (บาท)</label><input id="menuPrice" type="number" min="0" step="1" value="${m.price}"></div>
+      <div class="field"><label>หมวดหมู่</label><input id="menuCategory" value="${esc(m.category||'ทั่วไป')}" placeholder="เช่น ก๋วยเตี๋ยว, เครื่องดื่ม, ของหวาน"></div>
+      <div class="field"><label>แผนกครัว</label><select id="menuDept">${db.departments.map(d=>`<option value="${d.id}" ${m.departmentId===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></div>
+    </div>
+    <div class="field" style="margin-top:12px"><label>รูปภาพเมนู (ย่อขนาดอัตโนมัติ)</label><input id="menuImage" type="file" accept="image/*"></div>
+    <div class="field" style="margin-top:12px"><label>คำอธิบายสั้นๆ</label><input id="menuNote" value="${esc(m.note||'')}" placeholder="เช่น เลือกเผ็ดน้อย-มากได้"></div>
+    <div class="modalfoot">
+      <button class="secondary" onclick="closeModal()">ยกเลิก</button>
+      <button onclick="saveMenu('${mid||''}')">บันทึกเมนู</button>
+    </div>
+  `);
+}
+
+function compressImage(file,maxW=480,quality=0.75){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const img=new Image();
+      img.onload=()=>{
+        const scale=Math.min(1,maxW/img.width);
+        const canvas=document.createElement('canvas');
+        canvas.width=img.width*scale;
+        canvas.height=img.height*scale;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',quality));
+      };
+      img.onerror=reject;
+      img.src=e.target.result;
+    };
+    reader.onerror=reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveMenu(mid){
+  if(!requireOwnerMode())return;
+  const name=document.getElementById('menuName').value.trim();
+  const price=Number(document.getElementById('menuPrice').value);
+  if(!name||!Number.isFinite(price)||price<0){toast('กรุณาตรวจสอบชื่อและราคา');return}
+  const file=document.getElementById('menuImage').files[0];
+  let image=db.menus.find(x=>x.id===mid)?.image||'';
+  if(file){
+    try{image=await compressImage(file);}catch(e){toast('ไม่สามารถอ่านไฟล์ภาพได้');return}
+  }
+  const cat=document.getElementById('menuCategory').value.trim()||'ทั่วไป';
+  const deptId=document.getElementById('menuDept').value;
+  const note=document.getElementById('menuNote').value.trim();
+
+  let m=db.menus.find(x=>x.id===mid);
+  if(m){
+    Object.assign(m,{name,price,category:cat,departmentId:deptId,image,note});
+  }else{
+    m={id:id('M'),name,price,category:cat,departmentId:deptId,active:false,image,note};
+    db.menus.push(m);
+  }
+  db.departments.forEach(d=>{
+    d.menuIds=d.menuIds.filter(x=>x!==m.id);
+    if(d.id===deptId)d.menuIds.push(m.id);
+  });
+  log('menu',mid?'แก้ไขเมนู':'เพิ่มเมนู',name,{menuId:m.id});
+  save();closeModal();toast('บันทึกเมนูแล้ว');render();
+}
+
+function toggleMenuActive(mid){
+  if(!requireOwnerMode())return;
+  const m=db.menus.find(x=>x.id===mid);if(!m)return;
+  m.active=!m.active;
+  log('menu',m.active?'เปิดขายเมนู':'ปิดขายเมนู',m.name,{menuId:m.id});
+  save();render();
+}
+function toggleAllMenus(){
+  if(!requireOwnerMode())return;
+  if(!db.menus.length){toast('ยังไม่มีเมนูให้จัดการ');return;}
+  // หากมีเมนูใดเปิดอยู่ ให้ปิดทั้งหมดก่อน เพื่อให้การหยุดขายเป็นการกระทำที่ปลอดภัย
+  const nextActive=!db.menus.some(m=>m.active);
+  const action=nextActive?'เปิดขายทั้งหมด':'ปิดการขายทั้งหมด';
+  if(!confirm(`ยืนยัน${action} ${db.menus.length} เมนูหรือไม่?`))return;
+  db.menus.forEach(m=>m.active=nextActive);
+  log('menu',action,`${db.menus.length} เมนู`);
+  save();toast(action+'แล้ว');render();
+}
+function deleteMenu(mid){
+  if(!requireOwnerMode())return;
+  const m=db.menus.find(x=>x.id===mid);if(!m)return;
+  if(!confirm('ยืนยันลบเมนูนี้?'))return;
+  db.menus=db.menus.filter(x=>x.id!==mid);
+  db.departments.forEach(d=>d.menuIds=d.menuIds.filter(x=>x!==mid));
+  log('menu','ลบเมนู',m.name,{menuId:mid});
+  save();render();
+}
+
+// ==================== QR TABLE GENERATOR ====================
+function openQrGenerator(){
+  const baseUrl=window.location.href.split('?')[0];
+  const count=Number(db.settings.tableCount)||10;
+  let tables=[];
+  for(let i=1;i<=count;i++)tables.push(String(i).padStart(2,'0'));
+
+  showModal(`
+    <h2>📱 QR Code สั่งอาหารประจำโต๊ะ</h2>
+    <div class="sub">ลูกค้าสแกน QR เพื่อเข้าหน้าเมนูพร้อมระบุหมายเลขโต๊ะอัตโนมัติ (ใช้ได้เมื่อเปิดผ่านลิงก์เว็บ/เซิร์ฟเวอร์)</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin-top:14px;gap:10px">
+      ${tables.map(t=>{
+        const link=`${baseUrl}?table=${t}`;
+        return `<div class="card" style="padding:10px;text-align:center">
+          <strong>โต๊ะ ${t}</strong>
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(link)}" style="width:100px;height:100px;margin:6px auto;display:block">
+          <button class="secondary sm" style="width:100%" onclick="simulateScanTable('${t}')">จำลองสแกน</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="modalfoot">
+      <button class="secondary no-print" onclick="window.print()">🖨️ พิมพ์ QR ทั้งหมด</button>
+      <button class="secondary no-print" onclick="closeModal()">ปิด</button>
+    </div>
+  `);
+}
+
+function simulateScanTable(t){
+  db.activeTable=t;
+  save();closeModal();toast('จำลองสแกนโต๊ะ '+t+' แล้ว');go('menu');
+}
+
+// ==================== HISTORY, ROLE & SETTINGS ====================
+function historyPage(){
+  if(!requireOwnerMode())return;
+  const h=db.history.filter(x=>historyFilter==='all'||x.type===historyFilter);
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead"><div><h1>🕒 ประวัติการทำงาน</h1><div class="sub">ตรวจสอบย้อนหลังทุกการกระทำในร้าน</div></div></div>
+    <div class="toolbar">
+      <select class="filter" style="max-width:220px" onchange="historyFilter=this.value;historyPage()">
+        <option value="all" ${historyFilter==='all'?'selected':''}>ทุกเหตุการณ์</option>
+        <option value="order" ${historyFilter==='order'?'selected':''}>เปิดบิล</option>
+        <option value="payment" ${historyFilter==='payment'?'selected':''}>รับชำระเงิน</option>
+        <option value="work_done" ${historyFilter==='work_done'?'selected':''}>ส่งอาหารเสร็จ</option>
+        <option value="menu" ${historyFilter==='menu'?'selected':''}>จัดการเมนู</option>
+        <option value="cancel" ${historyFilter==='cancel'?'selected':''}>ยกเลิกบิล</option>
+      </select>
+    </div>
+    <div class="stack">
+      ${h.slice(0,50).map(x=>`<div class="card">
+        <div class="row between">
+          <div><b>${esc(x.title)}</b> <span class="pill">${esc(x.actor)}</span></div>
+          <span class="sub">${fmt(x.time)}</span>
+        </div>
+        <div class="sub" style="margin-top:6px">${esc(x.detail)}</div>
+      </div>`).join('')||'<div class="empty card">ยังไม่มีประวัติ</div>'}
+    </div>
+  `;
+}
+
+function settingsPage(){
+  if(!requireOwnerMode())return;
+  document.getElementById('view').innerHTML=`
+    <div class="pagehead"><div><h1>⚙️ ตั้งค่าร้าน & สำรองข้อมูล</h1><div class="sub">กำหนดข้อมูลร้านและจัดการรหัสผ่านของระบบ</div></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+      <div class="card">
+        <h2>ข้อมูลประจำร้าน</h2>
+        <div class="stack">
+          <div class="row" style="align-items:center;gap:14px">
+            ${db.settings.shopLogoDataUrl?`<img src="${db.settings.shopLogoDataUrl}" alt="รูปโปรไฟล์ร้าน" style="width:76px;height:76px;border-radius:16px;object-fit:cover;border:1px solid var(--line)">`:'<div style="width:76px;height:76px;border-radius:16px;background:var(--primary-soft);display:grid;place-items:center;font-size:34px">🍽️</div>'}
+            <div style="flex:1;min-width:0"><b>รูปโปรไฟล์ / โลโก้ร้าน</b><div class="sub">แสดงคู่กับชื่อร้านในหน้าสั่งอาหารและแถบเมนู</div></div>
+          </div>
+          <div class="field"><label>เลือกรูปจากอุปกรณ์</label><input id="shopLogoFile" type="file" accept="image/*" onchange="chooseShopLogo(this)"></div>
+          <button class="secondary" type="button" onclick="clearShopLogo()" ${db.settings.shopLogoDataUrl?'':'disabled'}>ลบรูปโปรไฟล์ร้าน</button>
+          <div class="field"><label>ชื่อร้าน</label><input id="shopName" value="${esc(db.settings.shopName)}" placeholder="เช่น ก๋วยเตี๋ยวเรือบ้านสวน"></div>
+          <div class="field"><label>เบอร์โทร / เลขพร้อมเพย์ (สำหรับ QR รับเงิน)</label><input id="shopPromptpay" value="${esc(db.settings.promptpayId||'')}" placeholder="เช่น 0812345678"></div>
+          <div class="field"><label>จำนวนโต๊ะในร้าน</label><input id="shopTables" type="number" min="1" max="100" value="${db.settings.tableCount||10}"></div>
+          <button onclick="saveShop()">💾 บันทึกการตั้งค่าร้าน</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🔔 จัดการเสียงแจ้งเตือน</h2>
+        <p class="sub">เลือกไฟล์เสียงจากอุปกรณ์นี้ เพื่อใช้เตือนเมื่อมีบิลหรือรายการใหม่เข้าร้าน</p>
+        <div class="stack" style="margin-top:12px">
+          <label class="row" style="gap:10px"><input type="checkbox" ${db.settings.notificationSoundEnabled!==false?'checked':''} onchange="toggleNotificationSound(this.checked)" style="width:auto"> เปิดเสียงแจ้งเตือน</label>
+          <div class="notice">ไฟล์ที่เลือก: ${db.settings.notificationSoundName?esc(db.settings.notificationSoundName):'ยังไม่ได้เลือกไฟล์เสียง'}</div>
+          <div class="field"><label>เลือกไฟล์เสียงจากเครื่อง (MP3, WAV, OGG และรูปแบบเสียงที่เบราว์เซอร์รองรับ)</label><input type="file" id="notificationSoundFile" accept="audio/*" onchange="chooseNotificationSound(this)"></div>
+          <div class="row" style="flex-wrap:wrap"><button class="secondary" onclick="previewNotificationSound()">▶ ทดลองเสียง</button><button class="danger" onclick="clearNotificationSound()" ${db.settings.notificationSoundDataUrl?'':'disabled'}>ลบเสียงที่เลือก</button></div>
+          <div class="sub">รองรับไฟล์ไม่เกิน 1 MB และบันทึกไว้ในพื้นที่จัดเก็บของเบราว์เซอร์บนอุปกรณ์นี้</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🔐 จัดการรหัสผ่าน</h2>
+        <p class="sub">เจ้าของร้านเท่านั้นที่เปลี่ยนรหัสได้ รหัสเจ้าของร้านและรหัสหน้าจอครัวแยกจากกัน</p>
+        <div class="stack" style="margin-top:12px">
+          <button class="secondary" onclick="openPinChange('owner')">เปลี่ยน PIN เจ้าของร้าน</button>
+          <button class="secondary" onclick="openPinChange('kitchen')">ตั้งค่า / เปลี่ยน PIN หน้าจอครัว</button>
+          <div class="notice">โหมดพนักงานไม่มีสิทธิ์เปลี่ยนรหัสผ่านทุกกรณี</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>สำรอง & กู้คืนข้อมูล</h2>
+        <p class="sub">ส่งออกยอดขายและเมนูทั้งหมดเป็นไฟล์ JSON เพื่อเก็บสำรองหรือย้ายไปเปิดเครื่องอื่น</p>
+        <button onclick="exportData()">⬇️ ส่งออกไฟล์สำรอง (.json)</button>
+        <div class="field" style="margin-top:16px"><label>กู้คืนข้อมูลจากไฟล์สำรอง</label><input type="file" id="importFile" accept=".json,application/json"></div>
+        <button class="secondary" style="margin-top:8px" onclick="importData()">⬆️ นำเข้าข้อมูล</button>
+      </div>
+      <div class="card">
+        <h2>ล้างข้อมูลระบบ</h2>
+        <p class="sub">รีเซ็ตบิลและเมนูกลับเป็นค่าเริ่มต้น (ควรส่งออกไฟล์สำรองก่อน)</p>
+        <button class="danger" onclick="resetData()">🗑️ รีเซ็ตข้อมูลทั้งหมด</button>
+      </div>
+    </div>`;
+}
+
+async function chooseShopLogo(input){
+  if(!requireOwnerMode())return;
+  const file=input.files&&input.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')){toast('กรุณาเลือกไฟล์รูปภาพ');input.value='';return;}
+  if(file.size>5*1024*1024){toast('รูปต้นฉบับใหญ่เกิน 5 MB');input.value='';return;}
+  try{
+    const logo=await compressImage(file,320,0.68);
+    if(logo.length>220000){toast('รูปยังมีขนาดใหญ่เกินไป กรุณาเลือกรูปที่เล็กลง');input.value='';return;}
+    db.settings.shopLogoDataUrl=logo;
+    save();log('settings','เปลี่ยนรูปโปรไฟล์ร้าน',file.name);
+    toast('บันทึกรูปโปรไฟล์ร้านแล้ว');render();
+  }catch(e){toast('อ่านหรือบีบอัดรูปภาพไม่สำเร็จ');}
+}
+function clearShopLogo(){
+  if(!requireOwnerMode()||!db.settings.shopLogoDataUrl)return;
+  if(!confirm('ต้องการลบรูปโปรไฟล์ร้านหรือไม่?'))return;
+  db.settings.shopLogoDataUrl='';save();log('settings','ลบรูปโปรไฟล์ร้าน','');toast('ลบรูปโปรไฟล์แล้ว');render();
+}
+
+function saveShop(){
+  if(!requireOwnerMode())return;
+  db.settings.shopName=document.getElementById('shopName').value.trim()||'ร้านของฉัน';
+  db.settings.promptpayId=document.getElementById('shopPromptpay').value.trim();
+  db.settings.tableCount=Math.max(1,parseInt(document.getElementById('shopTables').value)||10);
+  log('settings','อัปเดตการตั้งค่าร้าน',db.settings.shopName);
+  save();toast('บันทึกการตั้งค่าร้านแล้ว');render();
+}
+
+function openPinChange(which){
+  if(!requireOwnerMode())return;
+  const isOwner=which==='owner';
+  const current=isOwner?db.settings.ownerPin:db.settings.kitchenPin;
+  showModal(`
+    <h2>${isOwner?'เปลี่ยน PIN เจ้าของร้าน':(current?'เปลี่ยน PIN หน้าจอครัว':'ตั้ง PIN หน้าจอครัว')}</h2>
+    <div class="sub">${isOwner?'ยืนยันรหัสเจ้าของร้านเดิมก่อนตั้งรหัสใหม่':'การจัดการ PIN นี้ทำได้โดยเจ้าของร้านเท่านั้น'}</div>
+    <div class="stack" style="margin-top:14px">
+      <div class="field"><label>${isOwner?'PIN เจ้าของร้านเดิม':current?'PIN หน้าจอครัวเดิม':'ยืนยัน PIN เจ้าของร้าน'}</label><input id="pinOld" type="password" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label>PIN ใหม่</label><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password"></div>
+      <div class="field"><label>ยืนยัน PIN ใหม่อีกครั้ง</label><input id="pinConfirm" type="password" inputmode="numeric" autocomplete="new-password"></div>
+    </div>
+    <div class="modalfoot"><button class="secondary" onclick="closeModal()">ยกเลิก</button><button onclick="savePinChange('${which}')">ยืนยันเปลี่ยนรหัส</button></div>
+  `);
+}
+function savePinChange(which){
+  if(!requireOwnerMode())return;
+  const isOwner=which==='owner';
+  const current=isOwner?String(db.settings.ownerPin||''):String(db.settings.kitchenPin||'');
+  const old=document.getElementById('pinOld')?.value||'';
+  const next=document.getElementById('pinNew')?.value||'';
+  const confirmPin=document.getElementById('pinConfirm')?.value||'';
+  const expected=current||String(db.settings.ownerPin||'');
+  if(old!==expected){toast('รหัสเดิมไม่ถูกต้อง');return}
+  if(!next){toast('กรุณากรอกรหัสใหม่');return}
+  if(next!==confirmPin){toast('รหัสใหม่ทั้งสองครั้งไม่ตรงกัน');return}
+  if(isOwner)db.settings.ownerPin=next;else db.settings.kitchenPin=next;
+  log('settings',isOwner?'เปลี่ยน PIN เจ้าของร้าน':'เปลี่ยน PIN หน้าจอครัว','เปลี่ยนรหัสผ่านสำเร็จ');
+  save();closeModal();toast('เปลี่ยน PIN เรียบร้อยแล้ว');
+}
+
+function exportData(){
+  if(!requireOwnerMode())return;
+  const backup=JSON.parse(JSON.stringify(db));
+  delete backup.settings.ownerPin;delete backup.settings.kitchenPin;delete backup.settings.staffPin;
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`labshop-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(){
+  if(!requireOwnerMode())return;
+  const f=document.getElementById('importFile').files[0];if(!f){toast('กรุณาเลือกไฟล์ก่อน');return}
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const x=JSON.parse(r.result);
+      if(!x.menus||!x.departments||!x.orders)throw Error();
+      if(!confirm('ยืนยันแทนที่ข้อมูลปัจจุบันด้วยไฟล์นี้?'))return;
+      db=x;db.settings=Object.assign({shopName:'ร้านของฉัน',shopLogoDataUrl:'',ownerPin:x.settings?.staffPin||db.settings?.ownerPin||'1234',kitchenPin:db.settings?.kitchenPin||'',promptpayId:'',tableCount:10},x.settings||{});if(!db.settings.ownerPin)db.settings.ownerPin=x.settings?.staffPin||'1234';if(!db.settings.kitchenPin)db.settings.kitchenPin='';delete db.settings.staffPin;db.orders.forEach(o=>{if(!o.receivedAt&&o.startedAt)o.receivedAt=o.startedAt;});activeMode='locked';save();render();toast('นำเข้าข้อมูลเรียบร้อยแล้ว');
+    }catch(e){toast('ไฟล์ไม่ถูกต้อง')}
+  };
+  r.readAsText(f);
+}
+function resetData(){
+  if(!requireOwnerMode())return;
+  if(!confirm('ยืนยันล้างข้อมูลทั้งหมดและกลับสู่ค่าเริ่มต้น?'))return;
+  db=seed();save();render();toast('รีเซ็ตข้อมูลเรียบร้อยแล้ว');
+}
+function markAllRead(){
+  db.notifications.forEach(n=>n.read=true);save();render();toast('อ่านแจ้งเตือนทั้งหมดแล้ว');
+}
+
+function openOwnerPinModal(target){
+  showModal(`<h2>🔐 ยืนยันรหัสเจ้าของร้าน</h2><p class="sub">เมนูนี้สำหรับเจ้าของร้านเท่านั้น</p><div class="field"><label>PIN เจ้าของร้าน</label><input id="ownerGatePin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlockOwnerFor('${target}')"></div><div class="modalfoot"><button class="secondary" onclick="closeModal()">ยกเลิก</button><button onclick="unlockOwnerFor('${target}')">ยืนยัน</button></div>`);
+}
+function unlockOwnerFor(target){
+  const pin=document.getElementById('ownerGatePin')?.value||'';
+  if(pin!==String(db.settings.ownerPin||'1234')){toast('PIN เจ้าของร้านไม่ถูกต้อง');return}
+  activeMode='owner';closeModal();toast('ปลดล็อกโหมดเจ้าของร้านแล้ว');go(target);
+}
+function openStaffPinModal(){
+  showModal(`<h2>👨‍🍳 เข้าสู่จอครัว (KDS)</h2><p class="sub">กรุณาใส่ PIN สำหรับพนักงานครัว</p><div class="field"><label>PIN พนักงาน</label><input id="staffGatePin" type="password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlockStaffKitchen()"></div><div class="modalfoot"><button class="secondary" onclick="closeModal()">ยกเลิก</button><button onclick="unlockStaffKitchen()">เข้าสู่จอครัว</button></div>`);
+}
+function unlockStaffKitchen(){
+  const pin=document.getElementById('staffGatePin')?.value||'';
+  if(!db.settings.kitchenPin||pin!==String(db.settings.kitchenPin)){toast('PIN พนักงานไม่ถูกต้อง หรือยังไม่ได้ตั้งค่า');return}
+  activeMode='staff';closeModal();go('output');toast('เข้าสู่จอครัวแล้ว');
+}
+function openNotifications(){
+  const items=db.notifications.slice().sort((a,b)=>b.time.localeCompare(a.time));
+  showModal(`<div class="row between"><h2>🔔 ศูนย์แจ้งเตือน</h2><button class="ghost sm" onclick="markAllRead()">อ่านทั้งหมด</button></div>
+  <div class="stack" style="margin-top:12px">${items.map(n=>`<div class="card" style="padding:12px;cursor:pointer" onclick="openNotificationItem('${n.id}')"><div class="row between"><b>${esc(n.title)}</b>${n.read?'':'<span class="pill red">ใหม่</span>'}</div><div class="sub">${esc(n.detail)} · ${fmt(n.time)}</div></div>`).join('')||'<div class="empty">ยังไม่มีการแจ้งเตือน</div>'}</div><div class="modalfoot"><button class="secondary" onclick="closeModal()">ปิด</button></div>`);
+}
+function openNotificationItem(nid){
+  const n=db.notifications.find(x=>x.id===nid);if(!n)return;n.read=true;save();
+  const match=(n.detail||'').match(/LB\d+/);const o=match&&db.orders.find(x=>x.code===match[0]);
+  if(o){closeModal();go('orders');viewOrder(o.id);}else{openNotifications();}
+}
+
+function openRoleModal(){
+  showModal(`
+    <h2>🔐 โหมดเจ้าของร้าน</h2>
+    <div class="stack" style="margin-top:14px"><div class="field"><label>PIN เจ้าของร้าน</label><input id="ownerPinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="กรอกรหัสเจ้าของร้าน"></div><button style="width:100%" onclick="switchRole('owner')">ปลดล็อกโหมดเจ้าของร้าน</button></div>
+    <div class="modalfoot"><button class="ghost" onclick="lockMode()">ล็อกโหมด</button><button class="secondary" onclick="closeModal()">ปิด</button></div>
+  `);
+}
+function switchRole(target){
+  if(target==='staff'){
+    const pin=document.getElementById('staffPinInput')?.value||'';
+    if(!db.settings.kitchenPin||pin!==String(db.settings.kitchenPin)){toast('PIN หน้าจอครัวไม่ถูกต้อง หรือยังไม่ได้ตั้งค่า');return}
+    activeMode='staff';
+    closeModal();toast('ปลดล็อกโหมดพนักงานแล้ว');go('output');return;
+  }
+  const pin=document.getElementById('ownerPinInput')?.value||'';
+  if(pin!==String(db.settings.ownerPin||'1234')){toast('PIN เจ้าของร้านไม่ถูกต้อง');return}
+  activeMode='owner';
+  closeModal();toast('ปลดล็อกโหมดเจ้าของร้านแล้ว');render();
+}
+function lockMode(){
+  activeMode='locked';
+  if(['departments','menus','history','settings','output'].includes(page))page='dashboard';
+  closeModal();render();toast('ล็อกโหมดเรียบร้อยแล้ว');
+}
+
+function showModal(content){document.getElementById('modal').innerHTML=content;document.getElementById('modalback').classList.add('show')}
+function closeModal(){document.getElementById('modalback').classList.remove('show')}
+render();
+</script>
+</body>
+</html>
