@@ -1,2 +1,0 @@
-# ZyraShop
-Zyra-Shop
